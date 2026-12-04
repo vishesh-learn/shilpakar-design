@@ -1,4 +1,3 @@
-- [ ] Add a pre-splash account picker with ready-to-use worker, client, and admin test personas.
 - [x] Add worker invitation previews and an Invitations view inside Jobs.
 - [x] Add worker apply/accept/decline actions for the two connection paths.
 - [x] Add client application review from unassigned job details.
