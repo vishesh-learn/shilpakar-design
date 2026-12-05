@@ -6,7 +6,8 @@ const screens: { group: string; items: { label: string; path: string }[] }[] = [
   {
     group: "Onboarding",
     items: [
-      { label: "Splash", path: "/" },
+      { label: "Test Accounts", path: "/" },
+      { label: "Splash", path: "/splash" },
       { label: "Language", path: "/language" },
       { label: "Login", path: "/login" },
       { label: "Role Selection", path: "/role" },

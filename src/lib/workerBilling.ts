@@ -107,8 +107,13 @@ export const canShowWorkerInClientDirectory = (
 export const isExactWorkerContactSearch = (query: string, email: string, phone: string, normalizedPhoneQuery?: string): boolean => {
   const normalizedQuery = query.trim().toLowerCase();
   const phoneQuery = normalizedPhoneQuery ?? normalizedQuery.replace(/\D/g, "");
+  const workerPhone = phone.replace(/\D/g, "");
+  const exactPhoneMatch = phoneQuery.length > 0 && (
+    workerPhone === phoneQuery ||
+    (phoneQuery.length === 10 && workerPhone.length > phoneQuery.length && workerPhone.endsWith(phoneQuery))
+  );
   return email.trim().toLowerCase() === normalizedQuery || (
-    phoneQuery.length > 0 && phone.replace(/\D/g, "") === phoneQuery
+    exactPhoneMatch
   );
 };
 

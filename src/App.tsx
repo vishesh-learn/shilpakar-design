@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import AccountChooser from "./pages/AccountChooser";
 import SplashScreen from "./pages/SplashScreen";
 import LanguageScreen from "./pages/LanguageScreen";
 import LoginScreen from "./pages/LoginScreen";
@@ -50,7 +51,8 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<SplashScreen />} />
+          <Route path="/" element={<AccountChooser />} />
+          <Route path="/splash" element={<SplashScreen />} />
           <Route path="/language" element={<LanguageScreen />} />
           <Route path="/login" element={<LoginScreen />} />
           <Route path="/role" element={<RoleSelection />} />
