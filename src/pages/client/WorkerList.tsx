@@ -1,12 +1,15 @@
 import React, { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ScreenHeader from "@/components/ScreenHeader";
 import AppCard from "@/components/AppCard";
+import AppButton from "@/components/AppButton";
 import BottomNav from "@/components/BottomNav";
 import { SkeletonList } from "@/components/Skeleton";
 import { useSimulatedLoading } from "@/hooks/useSimulatedLoading";
-import { Star, MapPin, Plus, Check, Briefcase, Loader2, Search, AlertCircle } from "lucide-react";
+import { Star, MapPin, Plus, Check, Briefcase, Loader2, Search, AlertCircle, ChevronRight, Clock } from "lucide-react";
 import { toast } from "sonner";
+import { getApplicantsForJob, clientConnectionJobs, loadApplicationDecisions } from "@/lib/clientJobConnections";
+import { JobApplicationOrInvitationStatus } from "@/lib/jobStatus";
 import {
   canShowWorkerInClientDirectory,
   getWorkerAccess,
@@ -22,18 +25,15 @@ const workers = [
   { id: 5, name: "Vikas Sharma", skill: "Helper", rating: 3.8, jobs: 15, location: "Thane", email: "vikas.sharma@example.com", phone: "+91 98765 43214" },
 ];
 
-const inviteJobs: Record<string, { title: string; amount: string; location: string }> = {
-  "1": { title: "House Cleaning", amount: "₹600", location: "Andheri West, Mumbai" },
-  "2": { title: "Plumbing Repair", amount: "₹450", location: "Bandra East, Mumbai" },
-  "3": { title: "Wall Painting", amount: "₹1,500", location: "Andheri West, Mumbai" },
-  "4": { title: "Furniture Repair", amount: "₹1,000", location: "Powai, Mumbai" },
-};
-
 const WorkerList: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { id: routeJobId } = useParams();
   const [searchParams] = useSearchParams();
-  const inviteJobId = searchParams.get("invite");
-  const inviteJob = inviteJobId ? inviteJobs[inviteJobId] : undefined;
+  const inviteJobId = searchParams.get("invite") ?? (location.pathname.startsWith("/client/active-job/") ? routeJobId ?? null : null);
+  const inviteJob = inviteJobId ? clientConnectionJobs[inviteJobId] : undefined;
+  const inviteMode = Boolean(inviteJobId && inviteJob);
+  const showApplications = searchParams.get("tab") === "applications" || location.pathname.endsWith("/applications");
   const [query, setQuery] = useState("");
   const [invited, setInvited] = useState<number[]>([]);
   const [invitingId, setInvitingId] = useState<number | null>(null);
@@ -49,11 +49,21 @@ const WorkerList: React.FC = () => {
         name: worker.name,
         email: worker.email,
         phone: worker.phone,
-        inviteMode: Boolean(inviteJob),
+        inviteMode,
       });
     }),
-    [inviteJob, overdueWorkerAccess, query],
+    [inviteMode, overdueWorkerAccess, query],
   );
+  const applicants = inviteJobId ? getApplicantsForJob(inviteJobId) : [];
+  const decisions = inviteJobId ? loadApplicationDecisions(inviteJobId) : {};
+  const pendingApplications = applicants.filter(
+    (applicant) => (decisions[applicant.id] ?? JobApplicationOrInvitationStatus.pending.id) === JobApplicationOrInvitationStatus.pending.id,
+  ).length;
+
+  const openConnectionsTab = (tab: "invite" | "applications") => {
+    if (!inviteJobId) return;
+    navigate(`/client/workers?invite=${inviteJobId}&tab=${tab}`);
+  };
 
   const handleInvite = (e: React.MouseEvent, workerId: number, workerName: string) => {
     e.stopPropagation();
@@ -70,7 +80,7 @@ const WorkerList: React.FC = () => {
 
   return (
     <div className="mobile-container bg-background min-h-screen pb-24">
-      <ScreenHeader title={inviteJob ? "Invite a Worker" : "Workers Nearby"} showBack={!!inviteJob} />
+      <ScreenHeader title={inviteMode ? "Job Connections" : "Workers Nearby"} showBack={inviteMode} />
 
       {inviteJob && (
         <div className="sticky top-[65px] z-20 w-full bg-primary text-primary-foreground border-b border-primary/40 shadow-md">
@@ -84,6 +94,37 @@ const WorkerList: React.FC = () => {
               <p className="text-[11px] text-primary-foreground/70 truncate">{inviteJob.location}</p>
             </div>
             <p className="font-bold leading-tight shrink-0">{inviteJob.amount}</p>
+          </div>
+        </div>
+      )}
+
+      {inviteMode && (
+        <div className="px-5 pt-4">
+          <div className="grid grid-cols-2 rounded-xl bg-muted p-1" role="tablist" aria-label="Job connections">
+            <AppButton
+              type="button"
+              role="tab"
+              aria-selected={showApplications}
+              variant="ghost"
+              size="sm"
+              fullWidth={false}
+              onClick={() => openConnectionsTab("applications")}
+              className={`min-h-11 flex-1 rounded-lg px-3 text-sm ${showApplications ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+            >
+              Applications <span>{pendingApplications}</span>
+            </AppButton>
+            <AppButton
+              type="button"
+              role="tab"
+              aria-selected={!showApplications}
+              variant="ghost"
+              size="sm"
+              fullWidth={false}
+              onClick={() => openConnectionsTab("invite")}
+              className={`min-h-11 flex-1 rounded-lg px-3 text-sm ${!showApplications ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+            >
+              Invite <span>{workers.length}</span>
+            </AppButton>
           </div>
         </div>
       )}
@@ -110,7 +151,45 @@ const WorkerList: React.FC = () => {
       )}
 
       <div className="px-5 py-4 space-y-3 animate-fade-in">
-        {loading ? <SkeletonList count={5} /> : visibleWorkers.length === 0 ? (
+        {loading ? <SkeletonList count={inviteMode && showApplications ? 3 : 5} /> : inviteMode && showApplications ? (
+          applicants.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">No applications for this job yet.</p>
+          ) : applicants.map((applicant) => {
+            const decision = decisions[applicant.id] ?? JobApplicationOrInvitationStatus.pending.id;
+            const isPending = decision === JobApplicationOrInvitationStatus.pending.id;
+            return (
+              <button
+                key={applicant.id}
+                type="button"
+                onClick={() => navigate(`/client/active-job/${inviteJobId}/applications/${applicant.id}`)}
+                aria-label={`Review ${applicant.name}'s application`}
+                className="w-full text-left"
+              >
+                <AppCard className="flex items-center gap-4 transition-colors hover:border-primary/40">
+                  <div className="w-14 h-14 rounded-full bg-accent flex items-center justify-center flex-shrink-0">
+                    <span className="text-primary font-bold text-lg">{applicant.name.split(" ").map((part) => part[0]).join("")}</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-bold text-foreground">{applicant.name}</h3>
+                      {!isPending && <span className="text-xs font-semibold text-muted-foreground">{JobApplicationOrInvitationStatus[decision].label}</span>}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 mt-1">
+                      <span className="bg-accent text-accent-foreground text-xs font-medium px-2 py-0.5 rounded-full">{applicant.skill}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-sm text-muted-foreground">
+                      <span className="flex items-center gap-1"><Star size={12} className="text-warning" fill="currentColor" /> {applicant.rating}</span>
+                      <span>{applicant.jobs} jobs</span>
+                      <span className="flex items-center gap-1"><MapPin size={12} /> {applicant.location}</span>
+                      <span className="flex items-center gap-1"><Clock size={12} /> {applicant.appliedAt}</span>
+                    </div>
+                  </div>
+                  <ChevronRight className="text-muted-foreground shrink-0" size={18} />
+                </AppCard>
+              </button>
+            );
+          })
+        ) : visibleWorkers.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">No workers match this search.</p>
         ) : visibleWorkers.map((w) => {
           const isInvited = invited.includes(w.id);
@@ -118,7 +197,7 @@ const WorkerList: React.FC = () => {
             <AppCard key={w.id} onClick={() => navigate(`/client/worker/${w.id}`, {
               state: {
                 foundByContact: isExactWorkerContactSearch(query, w.email, w.phone),
-                inviteMode: Boolean(inviteJob),
+                inviteMode,
               },
             })}>
               <div className="flex items-center gap-4">
@@ -134,7 +213,7 @@ const WorkerList: React.FC = () => {
                     <span className="flex items-center gap-1"><MapPin size={12} /> {w.location}</span>
                   </div>
                 </div>
-                {inviteJob && (
+                {inviteMode && (
                   <button
                     onClick={(e) => handleInvite(e, w.id, w.name)}
                     disabled={isInvited || invitingId === w.id}
@@ -160,7 +239,7 @@ const WorkerList: React.FC = () => {
           );
         })}
       </div>
-      {!inviteJob && <BottomNav type="client" />}
+      {!inviteMode && <BottomNav type="client" />}
     </div>
   );
 };
