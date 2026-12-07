@@ -137,12 +137,12 @@ const ClientJobDetails: React.FC = () => {
                 <p className="text-xs text-muted-foreground">Invite a worker or wait for someone to accept.</p>
               </div>
             </div>
-            <AppButton onClick={() => navigate(`/client/workers?invite=${job.id}`)}>
+            <AppButton onClick={() => navigate(`/client/workers?invite=${job.id}&tab=invite`)}>
               <UserPlus size={16} /> Invite a worker
             </AppButton>
             <AppButton
               variant="outline"
-              onClick={() => navigate(`/client/active-job/${job.id}/applications`)}
+              onClick={() => navigate(`/client/workers?invite=${job.id}&tab=applications`)}
             >
               View applications
             </AppButton>
@@ -170,7 +170,7 @@ const ClientJobDetails: React.FC = () => {
               <AppButton variant="outline" size="md" onClick={() => window.open(`tel:${job.workerPhone}`)}>
                 <Phone size={16} /> Call
               </AppButton>
-              <AppButton variant="outline" size="md" onClick={() => navigate(`/client/workers?invite=${job.id}`)}>
+              <AppButton variant="outline" size="md" onClick={() => navigate(`/client/workers?invite=${job.id}&tab=invite`)}>
                 <UserPlus size={16} /> Invite another
               </AppButton>
             </div>
