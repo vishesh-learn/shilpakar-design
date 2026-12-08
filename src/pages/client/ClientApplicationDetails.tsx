@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { Briefcase, Check, MapPin, Star, X } from "lucide-react";
 import AppButton from "@/components/AppButton";
 import AppCard from "@/components/AppCard";
-import BottomNav from "@/components/BottomNav";
 import ScreenHeader from "@/components/ScreenHeader";
 import { useSimulatedAction } from "@/hooks/useSimulatedLoading";
 import {
@@ -49,7 +48,7 @@ const ClientApplicationDetails: React.FC = () => {
 
   if (!applicant) {
     return (
-      <div className="mobile-container bg-background min-h-screen pb-28">
+      <div className="mobile-container bg-background min-h-screen">
         <ScreenHeader title="Application" />
         <div className="px-5 py-8 space-y-4">
           <p className="text-center text-muted-foreground">This application could not be found.</p>
@@ -57,7 +56,6 @@ const ClientApplicationDetails: React.FC = () => {
             Back to applications
           </AppButton>
         </div>
-        <BottomNav type="client" />
       </div>
     );
   }
@@ -67,7 +65,7 @@ const ClientApplicationDetails: React.FC = () => {
   const isPending = decision === JobApplicationOrInvitationStatus.pending.id;
 
   return (
-    <div className="mobile-container bg-background min-h-screen pb-28">
+    <div className="mobile-container bg-background min-h-screen">
       <ScreenHeader title="Application" />
 
       <div className="bg-primary text-primary-foreground px-5 py-4">
@@ -141,8 +139,6 @@ const ClientApplicationDetails: React.FC = () => {
           </div>
         )}
       </div>
-
-      <BottomNav type="client" />
     </div>
   );
 };
