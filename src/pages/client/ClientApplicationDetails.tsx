@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Briefcase, Check, MapPin, Star, X } from "lucide-react";
+import { Briefcase, CalendarDays, Check, Clock3, MapPin, Star, X } from "lucide-react";
 import AppButton from "@/components/AppButton";
 import AppCard from "@/components/AppCard";
 import ScreenHeader from "@/components/ScreenHeader";
@@ -24,6 +24,9 @@ const ClientApplicationDetails: React.FC = () => {
   const applicantId = Number(applicationId);
   const applicant = Number.isFinite(applicantId) ? getApplicant(jobId, applicantId) : undefined;
   const job = clientConnectionJobs[jobId];
+  const jobBudget = Number(job?.amount.replace(/[^\d]/g, "") ?? 0);
+  const bidDifference = applicant ? applicant.bidAmount - jobBudget : 0;
+  const formatRupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
   const [decision, setDecision] = useState<ApplicationStatusId>(
     applicant ? getApplicationDecision(jobId, applicant.id) : JobApplicationOrInvitationStatus.pending.id,
   );
@@ -36,7 +39,7 @@ const ClientApplicationDetails: React.FC = () => {
       saveApplicationDecision(jobId, applicant.id, nextDecision);
       setDecision(nextDecision);
       if (nextDecision === JobApplicationOrInvitationStatus.accepted.id) {
-        toast.success(`${applicant.name} accepted for this job`, {
+        toast.success(`${applicant.name} assigned to this job`, {
           description: "They'll be notified and can start as scheduled.",
         });
       } else {
@@ -68,24 +71,42 @@ const ClientApplicationDetails: React.FC = () => {
     <div className="mobile-container bg-background min-h-screen">
       <ScreenHeader title="Application" />
 
-      <div className="bg-primary text-primary-foreground px-5 py-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary-foreground/15 flex items-center justify-center shrink-0">
-            <Briefcase size={19} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h2 className="font-bold truncate">{job?.title ?? "Job"}</h2>
-            <p className="text-sm text-primary-foreground/75 truncate">{job?.location ?? ""}</p>
-          </div>
-          {job && <span className="font-bold shrink-0">{job.amount}</span>}
-        </div>
-      </div>
+      <div className="px-5 py-4 pb-8 space-y-4 animate-fade-in">
+        {job && (
+          <AppCard className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-lg bg-accent text-primary flex items-center justify-center shrink-0">
+                  <Briefcase size={19} />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="font-bold text-foreground text-lg">{job.title}</h2>
+                  <p className="text-sm text-muted-foreground">Client budget</p>
+                </div>
+              </div>
+              <span className="font-bold text-primary text-lg shrink-0">{job.amount}</span>
+            </div>
+            <p className="text-sm leading-relaxed text-foreground">{job.description}</p>
+            <div className="border-t border-border pt-3 space-y-3">
+              <div className="flex items-start gap-2 text-sm">
+                <MapPin size={17} className="text-primary shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium text-foreground">{job.location}</p>
+                  <p className="text-xs text-muted-foreground">{job.fullAddress}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2 text-sm text-foreground">
+                <CalendarDays size={17} className="text-primary shrink-0 mt-0.5" />
+                <span>{job.schedule}</span>
+              </div>
+            </div>
+          </AppCard>
+        )}
 
-      <div className="px-5 py-4 space-y-4 animate-fade-in">
         <AppCard className="space-y-4">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-accent flex items-center justify-center shrink-0">
-              <span className="text-primary font-bold text-xl">
+            <div className="w-14 h-14 rounded-full bg-accent flex items-center justify-center shrink-0">
+              <span className="text-primary font-bold text-lg">
                 {applicant.name.split(" ").map((part) => part[0]).join("")}
               </span>
             </div>
@@ -97,15 +118,61 @@ const ClientApplicationDetails: React.FC = () => {
             </div>
           </div>
 
+          <div className="grid grid-cols-3 divide-x divide-border border-y border-border py-3 text-center">
+            <div className="px-1">
+              <p className="flex items-center justify-center gap-1 font-bold text-foreground">
+                <Star size={14} className="text-warning" fill="currentColor" /> {applicant.rating}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{applicant.reviews} reviews</p>
+            </div>
+            <div className="px-1">
+              <p className="font-bold text-foreground">{applicant.jobs}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Jobs done</p>
+            </div>
+            <div className="px-1">
+              <p className="font-bold text-foreground">{applicant.experienceYears} yrs</p>
+              <p className="mt-1 text-xs text-muted-foreground">Experience</p>
+            </div>
+          </div>
+
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-            <span className="flex items-center gap-1"><Star size={14} className="text-warning" fill="currentColor" /> {applicant.rating}</span>
-            <span>{applicant.jobs} jobs</span>
             <span className="flex items-center gap-1"><MapPin size={14} /> {applicant.location}</span>
             <span>Applied {applicant.appliedAt}</span>
           </div>
+        </AppCard>
 
-          <div className="border-t border-border pt-4">
-            <p className="text-xs font-semibold uppercase text-muted-foreground">Message</p>
+        <AppCard className="space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-muted-foreground">Worker's bid</p>
+              <p className="mt-1 text-2xl font-bold text-foreground">{formatRupees(applicant.bidAmount)}</p>
+            </div>
+            <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
+              {bidDifference < 0
+                ? `${formatRupees(Math.abs(bidDifference))} under budget`
+                : bidDifference > 0
+                  ? `${formatRupees(bidDifference)} over budget`
+                  : "Within budget"}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-3 border-t border-border pt-3">
+            <div className="flex items-start gap-2 text-sm">
+              <Clock3 size={16} className="text-primary shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs text-muted-foreground">Estimated time</p>
+                <p className="font-medium text-foreground">{applicant.bidDuration}</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2 text-sm">
+              <CalendarDays size={16} className="text-primary shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs text-muted-foreground">Availability</p>
+                <p className="font-medium text-foreground">{applicant.availability}</p>
+              </div>
+            </div>
+          </div>
+          <div className="border-t border-border pt-3">
+            <p className="text-xs font-semibold uppercase text-muted-foreground">Worker's message</p>
             <p className="mt-1 text-sm leading-relaxed text-foreground">{applicant.note}</p>
           </div>
         </AppCard>
@@ -114,6 +181,8 @@ const ClientApplicationDetails: React.FC = () => {
           <div className="flex gap-3">
             <AppButton
               variant="outline"
+              size="md"
+              className="whitespace-nowrap text-sm"
               loading={saving}
               onClick={() => handleDecision(JobApplicationOrInvitationStatus.declined.id)}
             >
@@ -121,10 +190,12 @@ const ClientApplicationDetails: React.FC = () => {
             </AppButton>
             <AppButton
               variant="success"
+              size="md"
+              className="whitespace-nowrap text-sm"
               loading={saving}
               onClick={() => handleDecision(JobApplicationOrInvitationStatus.accepted.id)}
             >
-              <Check size={17} /> {saving ? "Approving" : "Approve"}
+              <Check size={17} /> {saving ? "Assigning" : "Assign worker"}
             </AppButton>
           </div>
         ) : (
